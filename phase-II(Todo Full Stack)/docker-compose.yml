@@ -1,0 +1,46 @@
+# Docker Compose for Hackathon II Todo App - Phase II
+# Includes backend (FastAPI) and optional local database
+
+version: '3.8'
+
+services:
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    ports:
+      - "8000:8000"
+    environment:
+      - BETTER_AUTH_SECRET=${BETTER_AUTH_SECRET:-oPNXeMEmvD0tJAPYGNLEDyy97AZZxzTu}
+      - BETTER_AUTH_URL=${BETTER_AUTH_URL:-http://localhost:3000}
+      - DATABASE_URL=${DATABASE_URL}
+    volumes:
+      - ./backend:/app
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python", "-c", "import httpx; httpx.get('http://localhost:8000/health')"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
+
+  # Optional: Local PostgreSQL for development (if not using Neon)
+  # Uncomment to use local database instead of Neon
+  # db:
+  #   image: postgres:15-alpine
+  #   environment:
+  #     POSTGRES_USER: todoapp
+  #     POSTGRES_PASSWORD: todoapp_password
+  #     POSTGRES_DB: todoapp
+  #   ports:
+  #     - "5432:5432"
+  #   volumes:
+  #     - postgres_data:/var/lib/postgresql/data
+  #   healthcheck:
+  #     test: ["CMD-SHELL", "pg_isready -U todoapp"]
+  #     interval: 10s
+  #     timeout: 5s
+  #     retries: 5
+
+# volumes:
+#   postgres_data:

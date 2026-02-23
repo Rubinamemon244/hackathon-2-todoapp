@@ -1,0 +1,546 @@
+# API Contracts: Task Management REST API
+
+**Feature**: 001-fastapi-backend  
+**Date**: 2026-02-23  
+**Base URL**: http://localhost:8000  
+**Auth**: Bearer JWT token required for all endpoints
+
+---
+
+## OpenAPI 3.0 Specification
+
+```yaml
+openapi: 3.0.3
+info:
+  title: Hackathon II Todo App - Task API
+  description: RESTful task management API with JWT authentication
+  version: 1.0.0
+  contact:
+    name: Hackathon II Team
+
+servers:
+  - url: http://localhost:8000
+    description: Local development server
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: JWT token issued by Better Auth (frontend)
+
+  schemas:
+    Task:
+      type: object
+      required:
+        - id
+        - user_id
+        - title
+        - completed
+        - created_at
+        - updated_at
+      properties:
+        id:
+          type: integer
+          description: Unique task identifier
+        user_id:
+          type: string
+          description: Owner's user ID (from JWT sub claim)
+        title:
+          type: string
+          maxLength: 200
+          description: Task title
+        description:
+          type: string
+          maxLength: 1000
+          nullable: true
+          description: Task description (optional)
+        completed:
+          type: boolean
+          default: false
+          description: Completion status
+        created_at:
+          type: string
+          format: date-time
+          description: Creation timestamp
+        updated_at:
+          type: string
+          format: date-time
+          description: Last update timestamp
+
+    TaskCreate:
+      type: object
+      required:
+        - title
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 200
+          description: Task title (required)
+        description:
+          type: string
+          maxLength: 1000
+          description: Task description (optional)
+
+    TaskUpdate:
+      type: object
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 200
+          description: Task title (optional)
+        description:
+          type: string
+          maxLength: 1000
+          nullable: true
+          description: Task description (optional)
+        completed:
+          type: boolean
+          description: Completion status (optional)
+
+    Error:
+      type: object
+      required:
+        - detail
+      properties:
+        detail:
+          type: string
+          description: Error message
+
+paths:
+  /health:
+    get:
+      summary: Health check endpoint
+      description: Returns server and database health status
+      operationId: healthCheck
+      tags:
+        - Health
+      security: []  # No authentication required
+      responses:
+        '200':
+          description: Server is healthy
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: healthy
+                  db:
+                    type: string
+                    example: connected
+        '503':
+          description: Service unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /api/tasks:
+    get:
+      summary: List user's tasks
+      description: Retrieve all tasks belonging to the authenticated user with optional filtering and sorting
+      operationId: listTasks
+      tags:
+        - Tasks
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: status
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [all, pending, completed]
+            default: all
+          description: Filter by completion status
+        - name: sort
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [created, title]
+            default: created
+          description: Sort field
+      responses:
+        '200':
+          description: List of tasks
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Task'
+        '401':
+          description: Unauthorized (invalid or missing token)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+    post:
+      summary: Create new task
+      description: Create a new task owned by the authenticated user
+      operationId: createTask
+      tags:
+        - Tasks
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TaskCreate'
+      responses:
+        '201':
+          description: Task created successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Task'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Validation error (e.g., empty title)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /api/tasks/{task_id}:
+    get:
+      summary: Get single task
+      description: Retrieve details of a specific task owned by the authenticated user
+      operationId: getTask
+      tags:
+        - Tasks
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: task_id
+          in: path
+          required: true
+          schema:
+            type: integer
+          description: Task identifier
+      responses:
+        '200':
+          description: Task details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Task'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Task not found or doesn't belong to user
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+    put:
+      summary: Update task
+      description: Update a task owned by the authenticated user (partial updates allowed)
+      operationId: updateTask
+      tags:
+        - Tasks
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: task_id
+          in: path
+          required: true
+          schema:
+            type: integer
+          description: Task identifier
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TaskUpdate'
+      responses:
+        '200':
+          description: Task updated successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Task'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Task not found or doesn't belong to user
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+    delete:
+      summary: Delete task
+      description: Permanently delete a task owned by the authenticated user
+      operationId: deleteTask
+      tags:
+        - Tasks
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: task_id
+          in: path
+          required: true
+          schema:
+            type: integer
+          description: Task identifier
+      responses:
+        '204':
+          description: Task deleted successfully
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Task not found or doesn't belong to user
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /api/tasks/{task_id}/complete:
+    patch:
+      summary: Toggle task completion
+      description: Toggle the completion status of a task owned by the authenticated user
+      operationId: toggleTaskCompletion
+      tags:
+        - Tasks
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: task_id
+          in: path
+          required: true
+          schema:
+            type: integer
+          description: Task identifier
+      responses:
+        '200':
+          description: Task completion toggled
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Task'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Task not found or doesn't belong to user
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+```
+
+---
+
+## Endpoint Reference
+
+### Authentication
+
+All endpoints (except `/health`) require:
+```
+Authorization: Bearer <jwt_token>
+```
+
+JWT token must be:
+- Issued by Better Auth (frontend)
+- Valid (not expired, valid signature)
+- Contain `sub` claim with user_id
+
+### GET /api/tasks
+
+**Query Parameters**:
+- `status` (optional): `all` | `pending` | `completed` (default: `all`)
+- `sort` (optional): `created` | `title` (default: `created`)
+
+**Example**:
+```bash
+curl -H "Authorization: Bearer <token>" \
+  "http://localhost:8000/api/tasks?status=pending&sort=created"
+```
+
+**Response**: `200 OK` - Array of Task objects
+
+---
+
+### POST /api/tasks
+
+**Request Body**:
+```json
+{
+  "title": "My new task",
+  "description": "Optional description"
+}
+```
+
+**Example**:
+```bash
+curl -X POST \
+  -H "Authorization: Bearer <token>" \
+  -H "Content-Type: application/json" \
+  -d '{"title":"Buy groceries","description":"Milk, eggs, bread"}' \
+  http://localhost:8000/api/tasks
+```
+
+**Response**: `201 Created` - Task object with generated id
+
+---
+
+### GET /api/tasks/{task_id}
+
+**Example**:
+```bash
+curl -H "Authorization: Bearer <token>" \
+  http://localhost:8000/api/tasks/123
+```
+
+**Response**: `200 OK` - Task object  
+**Errors**: `404 Not Found` (if task doesn't exist or belongs to another user)
+
+---
+
+### PUT /api/tasks/{task_id}
+
+**Request Body** (all fields optional):
+```json
+{
+  "title": "Updated title",
+  "description": "Updated description",
+  "completed": true
+}
+```
+
+**Example**:
+```bash
+curl -X PUT \
+  -H "Authorization: Bearer <token>" \
+  -H "Content-Type: application/json" \
+  -d '{"title":"Updated task","completed":true}' \
+  http://localhost:8000/api/tasks/123
+```
+
+**Response**: `200 OK` - Updated Task object
+
+---
+
+### DELETE /api/tasks/{task_id}
+
+**Example**:
+```bash
+curl -X DELETE \
+  -H "Authorization: Bearer <token>" \
+  http://localhost:8000/api/tasks/123
+```
+
+**Response**: `204 No Content`
+
+---
+
+### PATCH /api/tasks/{task_id}/complete
+
+**Example**:
+```bash
+curl -X PATCH \
+  -H "Authorization: Bearer <token>" \
+  http://localhost:8000/api/tasks/123/complete
+```
+
+**Response**: `200 OK` - Task object with toggled `completed` status
+
+---
+
+### GET /health
+
+**Example**:
+```bash
+curl http://localhost:8000/health
+```
+
+**Response**: `200 OK`
+```json
+{
+  "status": "healthy",
+  "db": "connected"
+}
+```
+
+---
+
+## Error Codes
+
+| Code | Meaning | When |
+|------|---------|------|
+| 401 | Unauthorized | Missing token, invalid token, expired token |
+| 403 | Forbidden | Valid token but insufficient permissions (not used - prefer 404) |
+| 404 | Not Found | Task doesn't exist or belongs to another user |
+| 422 | Unprocessable Entity | Validation error (empty title, invalid JSON) |
+| 503 | Service Unavailable | Database connection failure |
+
+---
+
+## Frontend Integration Notes
+
+### Matching /lib/api.ts Calls
+
+The frontend expects these exact endpoints:
+- `GET /api/tasks` → listTasks()
+- `POST /api/tasks` → createTask(task)
+- `GET /api/tasks/{id}` → getTask(id)
+- `PUT /api/tasks/{id}` → updateTask(id, updates)
+- `DELETE /api/tasks/{id}` → deleteTask(id)
+- `PATCH /api/tasks/{id}/complete` → toggleTaskComplete(id)
+
+### Response Type Mapping
+
+Frontend Task type should match:
+```typescript
+interface Task {
+  id: number;
+  user_id: string;
+  title: string;
+  description: string | null;
+  completed: boolean;
+  created_at: string;  // ISO 8601
+  updated_at: string;  // ISO 8601
+}
+```
+
+---
+
+**Contracts complete. Ready for quickstart documentation.**

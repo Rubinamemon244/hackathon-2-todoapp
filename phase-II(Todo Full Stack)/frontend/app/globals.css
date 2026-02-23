@@ -1,0 +1,162 @@
+
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* CSS Variables for Theme Colors */
+:root {
+  --background-dark: #030712;
+  --background-light: #f8fafc;
+  --gradient-primary: linear-gradient(to right, #7c3aed, #6366f1, #2563eb);
+  --gradient-dark: linear-gradient(to bottom right, #030712, #1e1b4b, #312e81);
+  --glass-bg-dark: rgba(255, 255, 255, 0.1);
+  --glass-bg-light: rgba(0, 0, 0, 0.05);
+  --glass-border-dark: rgba(255, 255, 255, 0.2);
+  --glass-border-light: rgba(0, 0, 0, 0.1);
+  --text-dark: #ffffff;
+  --text-light: #1e293b;
+  --text-muted-dark: #9ca3af;
+  --text-muted-light: #64748b;
+}
+
+/* Dark mode defaults */
+@media (prefers-color-scheme: dark) {
+  :root {
+    --background: var(--background-dark);
+    --text: var(--text-dark);
+    --text-muted: var(--text-muted-dark);
+    --glass-bg: var(--glass-bg-dark);
+    --glass-border: var(--glass-border-dark);
+  }
+}
+
+/* Light mode override */
+.light {
+  --background: var(--background-light);
+  --text: var(--text-light);
+  --text-muted: var(--text-muted-light);
+  --glass-bg: var(--glass-bg-light);
+  --glass-border: var(--glass-border-light);
+}
+
+/* Base styles */
+* {
+  box-sizing: border-box;
+  padding: 0;
+  margin: 0;
+}
+
+html,
+body {
+  height: 100%;
+  overflow-x: hidden;
+  transition: background-color 0.3s ease, color 0.3s ease;
+}
+
+body {
+  background: var(--background);
+  color: var(--text);
+  min-height: 100vh;
+}
+
+/* Dark mode specific background */
+.dark body {
+  background: var(--background-dark);
+  background-image: radial-gradient(circle at top right, #1e1b4b 0%, transparent 40%),
+                    radial-gradient(circle at bottom left, #312e81 0%, transparent 40%);
+}
+
+/* Light mode specific background */
+.light body {
+  background: linear-gradient(to bottom right, #f8fafc, #e2e8f0, #f1f5f9);
+}
+
+/* Gradient text utility */
+.gradient-text {
+  background: linear-gradient(to right, #a78bfa, #818cf8, #60a5fa);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* Glassmorphism base */
+.glass {
+  backdrop-filter: blur(24px);
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+}
+
+/* Smooth scrolling */
+html {
+  scroll-behavior: smooth;
+}
+
+/* Focus visible for accessibility */
+:focus-visible {
+  outline: 2px solid #8b5cf6;
+  outline-offset: 2px;
+}
+
+/* Custom scrollbar for webkit */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: rgba(255, 255, 255, 0.05);
+}
+
+::-webkit-scrollbar-thumb {
+  background: linear-gradient(to bottom, #7c3aed, #6366f1);
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: linear-gradient(to bottom, #8b5cf6, #818cf8);
+}
+
+/* Animation utilities */
+@layer utilities {
+  .animate-gradient-flow {
+    animation: gradient-flow 3s ease infinite;
+  }
+  
+  .animate-pulse-slow {
+    animation: pulse 3s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+  }
+  
+  .animate-spin-slow {
+    animation: spin 3s linear infinite;
+  }
+}
+
+/* Keyframes */
+@keyframes gradient-flow {
+  0%, 100% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+}
+
+@keyframes spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes pulse {
+  0%, 100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.5;
+  }
+}

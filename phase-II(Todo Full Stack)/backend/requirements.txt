@@ -1,0 +1,16 @@
+# FastAPI and ASGI server
+fastapi>=0.109.0
+uvicorn[standard]>=0.27.0
+
+# Database and ORM
+sqlmodel>=0.0.14
+psycopg2-binary>=2.9.9
+asyncpg>=0.29.0  # Async PostgreSQL driver for async SQLAlchemy
+
+# Authentication and JWT
+pyjwt>=2.8.0
+httpx>=0.26.0  # Async HTTP client for JWKS fetch
+
+# Environment and settings
+python-dotenv>=1.0.0
+pydantic-settings>=2.1.0
